@@ -53,7 +53,7 @@ final class StatusItemController: NSObject {
 
     private func show() {
         position()
-        panel.makeKeyAndOrderFront(nil)
+        panel.present()
         statusItem.button?.highlight(true)
         outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
             MainActor.assumeIsolated { self?.panel.close() }
@@ -84,9 +84,13 @@ final class StatusItemController: NSObject {
 }
 
 /// Borderless, clear panel that can take key focus (sliders, ⌘Q) without activating the app.
-/// It resizes itself to the SwiftUI content's ideal size, keeping its top edge where it is.
+/// It resizes itself to the SwiftUI content's ideal size, keeping its top edge where it is, and opens and
+/// closes like Control Center: a quick fade with a blur and a slight scale from the top.
 final class FloatingPanel: NSPanel {
     var onClose: (() -> Void)?
+
+    private let presentation = Presentation()
+    private var isClosing = false
 
     init<Content: View>(content: Content) {
         super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
@@ -99,7 +103,7 @@ final class FloatingPanel: NSPanel {
         isReleasedWhenClosed = false
         hidesOnDeactivate = false
         appearance = NSAppearance(named: .darkAqua)
-        let sized = content
+        let sized = PresentedContent(presentation: presentation, content: content)
             .fixedSize()
             .onGeometryChange(for: CGSize.self, of: \.size) { [weak self] size in
                 self?.fit(size)
@@ -108,6 +112,16 @@ final class FloatingPanel: NSPanel {
         hosting.sizingOptions = []
         contentView = hosting
         setContentSize(hosting.fittingSize)
+    }
+
+    /// Orders the panel in hidden, then animates the content in on the next frame.
+    func present() {
+        isClosing = false
+        presentation.isShown = false
+        makeKeyAndOrderFront(nil)
+        DispatchQueue.main.async { [presentation] in
+            withAnimation(.smooth(duration: 0.22)) { presentation.isShown = true }
+        }
     }
 
     private func fit(_ size: CGSize) {
@@ -127,8 +141,38 @@ final class FloatingPanel: NSPanel {
         close() // Esc
     }
 
+    /// Animates the content out, then closes the window. Repeated calls while closing are ignored.
     override func close() {
+        guard isVisible, !isClosing else { return }
+        isClosing = true
+        withAnimation(.easeIn(duration: 0.16)) {
+            presentation.isShown = false
+        } completion: { [weak self] in
+            guard let self, isClosing else { return } // reopened mid-animation
+            isClosing = false
+            orderOutAndNotify()
+        }
+    }
+
+    private func orderOutAndNotify() {
         super.close()
         onClose?()
+    }
+}
+
+@Observable
+private final class Presentation {
+    var isShown = false
+}
+
+private struct PresentedContent<Content: View>: View {
+    let presentation: Presentation
+    let content: Content
+
+    var body: some View {
+        content
+            .opacity(presentation.isShown ? 1 : 0)
+            .blur(radius: presentation.isShown ? 0 : 8)
+            .scaleEffect(presentation.isShown ? 1 : 0.96, anchor: .top)
     }
 }

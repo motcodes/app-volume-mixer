@@ -25,10 +25,10 @@ struct GlassModule<Content: View>: View {
 }
 
 extension View {
-    /// Control Center module glass: clear Liquid Glass (the wallpaper shows through) with a light smoke
+    /// Control Center module glass: clear Liquid Glass (the wallpaper shows through) with a 35% black
     /// tint so white content stays legible.
     func moduleGlass() -> some View {
-        glassEffect(.clear.tint(Color.black.opacity(0.22)), in: .rect(cornerRadius: moduleCornerRadius))
+        glassEffect(.clear.tint(Color.black.opacity(0.35)), in: .rect(cornerRadius: moduleCornerRadius))
     }
 }
 
