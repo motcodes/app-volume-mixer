@@ -9,14 +9,19 @@ final class StatusItemController: NSObject {
     private let model: MixerModel
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let panel: FloatingPanel
+    private let settingsWindow: SettingsWindowController
     private var outsideClickMonitor: Any?
     /// Clicking the knob while open makes the panel resign key (closing it) before the click lands.
     private var lastClose = Date.distantPast
 
     init(model: MixerModel) {
         self.model = model
-        panel = FloatingPanel(content: MixerPanel(model: model))
+        settingsWindow = SettingsWindowController(model: model)
+        // The panel's content is built before `self` exists; route its Settings button through this box.
+        var openSettings: (() -> Void)?
+        panel = FloatingPanel(content: MixerPanel(model: model, onOpenSettings: { openSettings?() }))
         super.init()
+        openSettings = { [weak self] in self?.showSettings() }
 
         if let button = statusItem.button {
             button.target = self
@@ -27,6 +32,11 @@ final class StatusItemController: NSObject {
         NotificationCenter.default.addObserver(self, selector: #selector(panelDidResize),
                                                name: NSWindow.didResizeNotification, object: panel)
         trackIcon()
+    }
+
+    private func showSettings() {
+        panel.close()
+        settingsWindow.show()
     }
 
     // MARK: Icon

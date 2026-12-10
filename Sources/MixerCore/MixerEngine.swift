@@ -14,15 +14,23 @@ public final class MixerEngine: @unchecked Sendable {
 
     public enum Status: Equatable, Sendable { case needsPermission, denied, running, noOutputDevice }
 
+    /// A pinned app with its volume setting, for the settings list.
+    public struct PinnedEntry: Identifiable, Equatable {
+        public let app: PinnedApp
+        public let setting: ChannelSetting
+        public var id: String { app.bundleID }
+    }
+
     public struct Snapshot: Equatable {
         public var status: Status
         public var channels: [Channel]
         public var outputDevices: [OutputDevice]
         public var defaultOutputUID: String?
         public var master: ChannelSetting
+        public var pinned: [PinnedEntry]
 
         public static let initial = Snapshot(status: .running, channels: [], outputDevices: [],
-                                             defaultOutputUID: nil, master: ChannelSetting())
+                                             defaultOutputUID: nil, master: ChannelSetting(), pinned: [])
     }
 
     /// Invoked on main, only when the snapshot changed.
@@ -52,8 +60,7 @@ public final class MixerEngine: @unchecked Sendable {
     private var activity: NSObjectProtocol?
     private var lastSent: Snapshot?
     private var lastDesired: [AppGroup] = []
-    /// Apps listed whenever they're running, even silent (Spotify, Music, every installed browser).
-    private var alwaysListed: Set<String> = []
+    /// Running pinned apps, refreshed every reconcile.
     private var lastPinned: [RunningApp] = []
 
     public init(settings: SettingsStore) {
@@ -63,7 +70,10 @@ public final class MixerEngine: @unchecked Sendable {
     // MARK: Lifecycle
 
     public func start() {
-        queue.async { self.startOnQueue() }
+        queue.async {
+            if self.settings.pinnedApps == nil { self.settings.pinnedApps = ProcessScanner.defaultPinnedApps() }
+            self.startOnQueue()
+        }
     }
 
     public func requestPermission() {
@@ -107,7 +117,6 @@ public final class MixerEngine: @unchecked Sendable {
             break
         }
         status = .running
-        alwaysListed = ProcessScanner.alwaysListedBundleIDs()
         master.setTarget(settings.masterSetting.effectiveGain)
         activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .latencyCritical],
                                                          reason: "Per-app audio mixing")
@@ -195,7 +204,8 @@ public final class MixerEngine: @unchecked Sendable {
         }
 
         lastDesired = desired
-        lastPinned = ProcessScanner.runningApps(in: alwaysListed).filter { $0.pid != ownPID }
+        let pinnedIDs = Set((settings.pinnedApps ?? []).filter(\.isEnabled).map(\.bundleID))
+        lastPinned = ProcessScanner.runningApps(in: pinnedIDs).filter { $0.pid != ownPID }
         publish(groups: desired, pinned: lastPinned)
     }
 
@@ -237,9 +247,13 @@ public final class MixerEngine: @unchecked Sendable {
             let order = $0.name.localizedCaseInsensitiveCompare($1.name)
             return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
         }
+        let pinnedEntries = (settings.pinnedApps ?? []).map {
+            PinnedEntry(app: $0, setting: settings.channel($0.bundleID))
+        }
         let snapshot = Snapshot(status: status, channels: channels,
                                 outputDevices: status == .running ? HAL.outputDevices() : [],
-                                defaultOutputUID: outputUID, master: settings.masterSetting)
+                                defaultOutputUID: outputUID, master: settings.masterSetting,
+                                pinned: pinnedEntries)
         guard snapshot != lastSent else { return }
         lastSent = snapshot
         DispatchQueue.main.async { [weak self] in self?.onUpdate?(snapshot) }
@@ -259,6 +273,37 @@ public final class MixerEngine: @unchecked Sendable {
         queue.async {
             self.settings.masterSetting = setting
             self.master.setTarget(setting.effectiveGain)
+            self.publish(groups: self.lastDesired, pinned: self.lastPinned)
+        }
+    }
+
+    /// Adds an app to the pinned list (enabled); no-op if it's already there.
+    public func addPinnedApp(bundleID: String, name: String) {
+        updatePinnedApps { apps in
+            guard !apps.contains(where: { $0.bundleID == bundleID }) else { return }
+            apps.append(PinnedApp(bundleID: bundleID, name: name))
+        }
+    }
+
+    public func removePinnedApp(bundleID: String) {
+        updatePinnedApps { $0.removeAll { $0.bundleID == bundleID } }
+    }
+
+    public func setPinnedApp(bundleID: String, enabled: Bool) {
+        updatePinnedApps { apps in
+            for i in apps.indices where apps[i].bundleID == bundleID { apps[i].isEnabled = enabled }
+        }
+    }
+
+    /// Applies `change` to the stored list on the engine queue, so back-to-back edits (a multi-app add,
+    /// quick toggles) each see the previous one's result rather than a stale snapshot.
+    private func updatePinnedApps(_ change: @escaping (inout [PinnedApp]) -> Void) {
+        queue.async {
+            var apps = self.settings.pinnedApps ?? []
+            change(&apps)
+            self.settings.pinnedApps = apps
+            let enabled = Set(apps.filter(\.isEnabled).map(\.bundleID))
+            self.lastPinned = self.lastPinned.filter { enabled.contains($0.bundleID) }
             self.publish(groups: self.lastDesired, pinned: self.lastPinned)
         }
     }

@@ -30,6 +30,20 @@ final class MixerModel {
         engine.setOutputDevice(device.id)
     }
 
+    // MARK: Pinned apps
+
+    func addPinnedApp(bundleID: String, name: String) {
+        engine.addPinnedApp(bundleID: bundleID, name: name)
+    }
+
+    func removePinnedApp(_ bundleID: String) {
+        engine.removePinnedApp(bundleID: bundleID)
+    }
+
+    func setPinnedApp(_ bundleID: String, enabled: Bool) {
+        engine.setPinnedApp(bundleID: bundleID, enabled: enabled)
+    }
+
     func setLaunchAtLogin(_ enabled: Bool) {
         do {
             if enabled {

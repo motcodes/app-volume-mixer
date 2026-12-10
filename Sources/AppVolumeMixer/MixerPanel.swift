@@ -6,6 +6,7 @@ import SwiftUI
 /// Menu bar panel built from Control Center–style Liquid Glass modules.
 struct MixerPanel: View {
     let model: MixerModel
+    let onOpenSettings: () -> Void
 
     @State private var showOutputs = false
 
@@ -131,26 +132,20 @@ struct MixerPanel: View {
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Toggle("Launch at Login", isOn: Binding(get: { model.launchAtLogin },
-                                                        set: { model.setLaunchAtLogin($0) }))
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
+        HStack {
+            Button(action: onOpenSettings) {
+                Label("Settings", systemImage: "gearshape")
                     .font(.system(size: 12))
-                Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
-                    .keyboardShortcut("q")
             }
-            if let error = model.loginError {
-                Text(error)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(",")
+            .help("Settings")
+            Spacer()
+            Button("Quit") { NSApp.terminate(nil) }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .controlSize(.small)
+                .keyboardShortcut("q")
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)

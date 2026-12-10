@@ -1,9 +1,9 @@
 import MixerCore
 import SwiftUI
 
-/// Control Center Sound slider: mute speaker, the native slider (white fill, thumb only while hovered or
-/// dragged), loud speaker. Keeps its own state while dragging so late snapshot echoes never pull the
-/// thumb back.
+/// Control Center Sound slider: mute speaker, the native slider (primary-colour fill, so white on the dark
+/// panel; thumb only while hovered or dragged), loud speaker. Keeps its own state while dragging so late
+/// snapshot echoes never pull the thumb back.
 struct VolumeSlider: View {
     /// Who this controls, for VoiceOver and tooltips (e.g. "Spotify", "All Apps").
     let label: String
@@ -35,7 +35,7 @@ struct VolumeSlider: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .foregroundStyle(muted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
+            .foregroundStyle(muted ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
             .help(muted ? "Unmute \(label)" : "Mute \(label)")
             .accessibilityLabel(muted ? "Unmute \(label)" : "Mute \(label)")
 
@@ -44,7 +44,7 @@ struct VolumeSlider: View {
                 if !editing { send() }
             }
             .labelsHidden()
-            .tint(.white)
+            .tint(.primary)
             .sliderThumbVisibility(hovering || isEditing ? .visible : .hidden)
             .opacity(muted ? 0.45 : 1)
             .onHover { hovering = $0 }
@@ -59,7 +59,7 @@ struct VolumeSlider: View {
             }
 
             Image(systemName: "speaker.wave.3.fill")
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .frame(width: 22)
                 .accessibilityHidden(true)
         }

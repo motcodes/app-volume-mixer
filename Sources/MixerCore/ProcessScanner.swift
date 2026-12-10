@@ -39,14 +39,29 @@ public enum ProcessScanner {
                        isRegularApp: app.activationPolicy == .regular)
     }
 
-    /// Spotify, Apple Music, and every installed browser: apps that open both https links and HTML files
-    /// (https alone also matches apps like terminals that register the scheme).
-    public static func alwaysListedBundleIDs() -> Set<String> {
+    /// First-run pinned list: Spotify, Apple Music, and every installed browser (apps that open both https
+    /// links and HTML files; https alone also matches apps like terminals that register the scheme).
+    /// Only installed apps are included.
+    public static func defaultPinnedApps() -> [PinnedApp] {
         func ids(_ urls: [URL]) -> Set<String> { Set(urls.compactMap { Bundle(url: $0)?.bundleIdentifier }) }
         let workspace = NSWorkspace.shared
         let browsers = ids(workspace.urlsForApplications(toOpen: URL(string: "https://www.apple.com")!))
             .intersection(ids(workspace.urlsForApplications(toOpen: .html)))
         return browsers.union(["com.spotify.client", "com.apple.Music"])
+            .compactMap { id in appName(bundleID: id).map { PinnedApp(bundleID: id, name: $0) } }
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    }
+
+    /// Display name of an installed app, or nil if it isn't installed.
+    public static func appName(bundleID: String) -> String? {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
+        return appName(at: url)
+    }
+
+    /// Display name of the app bundle at `url`, without the ".app" extension.
+    public static func appName(at url: URL) -> String {
+        let name = FileManager.default.displayName(atPath: url.path)
+        return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
     }
 
     /// Running regular apps whose bundle ID is in `bundleIDs`, one per bundle ID (the first instance wins,

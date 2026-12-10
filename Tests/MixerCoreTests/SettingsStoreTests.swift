@@ -29,4 +29,21 @@ import Testing
         #expect(!store.isAdjusted("com.spotify.client"))
         #expect(!SettingsStore(defaults: defaults).isAdjusted("com.spotify.client"))
     }
+
+    @Test func pinnedAppsAreNilUntilSetThenPersist() throws {
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let store = SettingsStore(defaults: defaults)
+        #expect(store.pinnedApps == nil)
+
+        let apps = [PinnedApp(bundleID: "com.spotify.client", name: "Spotify"),
+                    PinnedApp(bundleID: "com.apple.Safari", name: "Safari", isEnabled: false)]
+        store.pinnedApps = apps
+        #expect(SettingsStore(defaults: defaults).pinnedApps == apps)
+
+        // An emptied list stays empty instead of reverting to "never set" (which would re-seed defaults).
+        store.pinnedApps = []
+        #expect(SettingsStore(defaults: defaults).pinnedApps == [])
+    }
 }
