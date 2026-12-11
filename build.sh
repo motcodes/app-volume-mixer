@@ -28,8 +28,11 @@ cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 ditto "$bin_path/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 
-# Sign inside-out: Sparkle's helpers, the framework, then the app.
-identity="${CODESIGN_IDENTITY:--}"
+# Sign inside-out: Sparkle's helpers, the framework, then the app. Use $CODESIGN_IDENTITY, else the
+# self-signed "App Volume Mixer Signing" identity (Scripts/make-signing-cert.sh), else ad-hoc. A stable
+# identity keeps the audio permission across updates.
+identity="${CODESIGN_IDENTITY:-$(security find-certificate -c "App Volume Mixer Signing" -Z 2>/dev/null | awk '/SHA-1/ { print $3 }')}"
+identity="${identity:--}"
 sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
 codesign --force --sign "$identity" "$sparkle/XPCServices/Installer.xpc"
 codesign --force --sign "$identity" --preserve-metadata=entitlements "$sparkle/XPCServices/Downloader.xpc"

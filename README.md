@@ -67,7 +67,12 @@ App Volume Mixer keeps itself up to date. It checks for a new version once a day
 ./release.sh 0.3.0 "What changed in this version."
 ```
 
-This raises the version and build number, builds the DMG, creates the GitHub release, signs the DMG with the Sparkle key from the login keychain (account `app-volume-mixer`), and pushes the updated `appcast.xml` that installed copies read. Keep a backup of that key (`generate_keys --account app-volume-mixer -x key.txt`); without it, installed copies can't verify new updates.
+This raises the version and build number, builds the DMG, creates the GitHub release, signs the DMG with the Sparkle key from the login keychain (account `app-volume-mixer`), and pushes the updated `appcast.xml` that installed copies read. If a run fails after the release was created, run the same command again: it only redoes the appcast step.
+
+Two keys live in the maintainer's login keychain. Back up both:
+
+- **Sparkle update key** (`generate_keys --account app-volume-mixer -x key.txt`). Without it, installed copies can't verify new updates.
+- **"App Volume Mixer Signing" certificate**, created once with `Scripts/make-signing-cert.sh` (export it from Keychain Access as a .p12). `build.sh` signs with it so macOS keeps the audio permission across updates. A new certificate means every user is asked for permission once more.
 
 ## First launch
 
@@ -104,7 +109,7 @@ The one-line installer does this for you.
 
 ### It asks for audio access again after an update
 
-macOS ties the permission to the app's signature, and locally signed builds change it with every version, so it asks again after each update. Approve the prompt again, or reset it first with `tccutil reset AudioCapture com.matt.AppVolumeMixer`.
+From 0.2.1 on, releases are signed with the same certificate, so macOS keeps the permission across updates. Updating from 0.2.0 or earlier asks once more. If it ever keeps asking, reset it with `tccutil reset AudioCapture com.matt.AppVolumeMixer` and approve the prompt again.
 
 ### Why aren't my AirPlay speakers in the list?
 
