@@ -110,7 +110,7 @@ struct MixerPanel: View {
 
     private func appRow(_ channel: MixerEngine.Channel) -> some View {
         HStack(spacing: 10) {
-            appIcon(pid: channel.appPID)
+            appIcon(channel)
                 .opacity(channel.isPlaying ? 1 : 0.4)
                 .help(channel.isPlaying ? channel.name : "\(channel.name) (not playing)")
                 .accessibilityLabel(channel.name)
@@ -119,9 +119,13 @@ struct MixerPanel: View {
         .transition(.opacity)
     }
 
-    private func appIcon(pid: pid_t) -> some View {
-        Group {
-            if let icon = NSRunningApplication(processIdentifier: pid)?.icon {
+    /// The running app's icon, else the installed app's icon, else a placeholder.
+    private func appIcon(_ channel: MixerEngine.Channel) -> some View {
+        let icon = NSRunningApplication(processIdentifier: channel.appPID)?.icon
+            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: channel.id)
+                .map { NSWorkspace.shared.icon(forFile: $0.path) }
+        return Group {
+            if let icon {
                 Image(nsImage: icon).resizable()
             } else {
                 Image(systemName: "app.dashed").resizable().foregroundStyle(.secondary)

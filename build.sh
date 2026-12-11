@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds build/AppVolumeMixer.app (universal: Apple silicon + Intel).
-# Flags: --install (copy to /Applications), --run (open it), --dmg (also write dist/AppVolumeMixer-<version>.dmg).
+# Flags: --install (copy to /Applications), --run (open it), --dmg (also write dist/AppVolumeMixer.dmg).
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -41,7 +41,7 @@ fi
 
 if [[ $dmg == 1 ]]; then
   version="$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)"
-  out="dist/AppVolumeMixer-$version.dmg"
+  out="dist/AppVolumeMixer.dmg"
   staging="$(mktemp -d)"
   trap 'rm -rf "$staging"' EXIT
   # Drag-to-install layout: the app next to a link to /Applications.
@@ -49,7 +49,7 @@ if [[ $dmg == 1 ]]; then
   ln -s /Applications "$staging/Applications"
   mkdir -p dist
   rm -f "$out"
-  hdiutil create -quiet -volname "App Volume Mixer" -srcfolder "$staging" -fs HFS+ -format UDZO "$out"
+  hdiutil create -quiet -volname "App Volume Mixer $version" -srcfolder "$staging" -fs HFS+ -format UDZO "$out"
   echo "Packaged $out"
 fi
 
