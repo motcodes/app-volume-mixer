@@ -22,12 +22,21 @@ bin_path="$(swift build -c release "${arches[@]}" --show-bin-path)"
 
 app="build/AppVolumeMixer.app"
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources" "$app/Contents/Frameworks"
 cp "$bin_path/AppVolumeMixer" "$app/Contents/MacOS/AppVolumeMixer"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+ditto "$bin_path/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 
-codesign --force --sign "${CODESIGN_IDENTITY:--}" \
+# Sign inside-out: Sparkle's helpers, the framework, then the app.
+identity="${CODESIGN_IDENTITY:--}"
+sparkle="$app/Contents/Frameworks/Sparkle.framework/Versions/B"
+codesign --force --sign "$identity" "$sparkle/XPCServices/Installer.xpc"
+codesign --force --sign "$identity" --preserve-metadata=entitlements "$sparkle/XPCServices/Downloader.xpc"
+codesign --force --sign "$identity" "$sparkle/Autoupdate"
+codesign --force --sign "$identity" "$sparkle/Updater.app"
+codesign --force --sign "$identity" "$app/Contents/Frameworks/Sparkle.framework"
+codesign --force --sign "$identity" \
   --identifier com.matt.AppVolumeMixer \
   --entitlements Resources/AppVolumeMixer.entitlements \
   "$app"

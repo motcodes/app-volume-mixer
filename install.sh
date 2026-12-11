@@ -28,6 +28,10 @@ echo "Downloading App Volume Mixer…"
 curl -fL --progress-bar "$url" -o "$tmp/AppVolumeMixer.dmg"
 mount="$(hdiutil attach -nobrowse -readonly -mountrandom "$tmp" "$tmp/AppVolumeMixer.dmg" 2>/dev/null \
   | awk -F'\t' '$NF ~ /^\// { m = $NF } END { print m }')"
+if [[ -z "$mount" || ! -d "$mount/AppVolumeMixer.app" ]]; then
+  echo "Couldn't open the downloaded disk image; nothing was changed." >&2
+  exit 1
+fi
 
 # Quitting an older copy first is safe: every app goes back to its normal volume.
 pkill -x AppVolumeMixer 2>/dev/null || true

@@ -24,5 +24,13 @@
 	<string>NSApplication</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>App Volume Mixer re-plays each app's audio at the volume you set. Nothing is recorded or saved.</string>
+	<key>SUFeedURL</key>
+	<string>https://raw.githubusercontent.com/motcodes/app-volume-mixer/master/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>vw4jrz05JFqmQHv4ZLG4+Ag1Lvtq1iBZOfIirqRZ9t4=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
 </dict>
 </plist>

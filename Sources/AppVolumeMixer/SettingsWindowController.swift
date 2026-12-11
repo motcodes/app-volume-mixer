@@ -5,10 +5,12 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController {
     private let model: MixerModel
+    private let updater: Updater
     private var window: NSWindow?
 
-    init(model: MixerModel) {
+    init(model: MixerModel, updater: Updater) {
         self.model = model
+        self.updater = updater
     }
 
     func show() {
@@ -19,7 +21,7 @@ final class SettingsWindowController {
     }
 
     private func makeWindow() -> NSWindow {
-        let hosting = NSHostingController(rootView: SettingsView(model: model))
+        let hosting = NSHostingController(rootView: SettingsView(model: model, updater: updater))
         hosting.sizingOptions = [.preferredContentSize]
         let window = NSWindow(contentViewController: hosting)
         window.title = "App Volume Mixer Settings"

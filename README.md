@@ -16,6 +16,7 @@
 - **Always Show list**: keep apps like Spotify, Music, or your browsers in the mixer even while they're silent.
 - **Output picker**: switch between speakers, headphones and displays; the mix follows the new device.
 - Control Center–style Liquid Glass design, launch at login, and a volume-knob menu bar icon that shows the All Apps level.
+- **Automatic updates** via [Sparkle](https://sparkle-project.org).
 - No drivers, kernel extensions or virtual audio devices.
 
 ## Requirements
@@ -52,6 +53,22 @@ cd app-volume-mixer
 
 `build.sh` builds a universal app into `build/`. Flags: `--install` copies it to `/Applications`, `--run` opens it, `--dmg` also writes `dist/AppVolumeMixer.dmg`.
 
+## Updates
+
+App Volume Mixer keeps itself up to date. It checks for a new version once a day, downloads it in the background, and installs it the next time the app quits or restarts. Updates are signed, and the app checks the signature before installing.
+
+- **Settings › Updates** has **Check for Updates…** and switches to turn automatic checking and installing on or off.
+- **Version 0.1.0 can't update itself.** If you installed 0.1.0, run the one-line install command once more; later versions update automatically.
+- You can always update by hand by running the one-line install command again.
+
+### Publishing a release (maintainers)
+
+```sh
+./release.sh 0.3.0 "What changed in this version."
+```
+
+This raises the version and build number, builds the DMG, creates the GitHub release, signs the DMG with the Sparkle key from the login keychain (account `app-volume-mixer`), and pushes the updated `appcast.xml` that installed copies read. Keep a backup of that key (`generate_keys --account app-volume-mixer -x key.txt`); without it, installed copies can't verify new updates.
+
 ## First launch
 
 1. Click the knob icon in the menu bar.
@@ -87,7 +104,7 @@ The one-line installer does this for you.
 
 ### It asks for audio access again after an update
 
-macOS ties the permission to the app's signature, and locally signed builds change it each time. Approve the prompt again, or reset it first with `tccutil reset AudioCapture com.matt.AppVolumeMixer`.
+macOS ties the permission to the app's signature, and locally signed builds change it with every version, so it asks again after each update. Approve the prompt again, or reset it first with `tccutil reset AudioCapture com.matt.AppVolumeMixer`.
 
 ### Why aren't my AirPlay speakers in the list?
 

@@ -3,9 +3,10 @@ import MixerCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Settings window: launch at login, and the apps that always appear in the mixer while running.
+/// Settings window: launch at login, updates, and the apps that always appear in the mixer while running.
 struct SettingsView: View {
     let model: MixerModel
+    @Bindable var updater: Updater
 
     var body: some View {
         Form {
@@ -16,6 +17,18 @@ struct SettingsView: View {
                     Text(error)
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                }
+            }
+
+            Section("Updates") {
+                Toggle("Check for updates automatically", isOn: $updater.checksAutomatically)
+                Toggle("Download and install updates automatically", isOn: $updater.installsAutomatically)
+                    .disabled(!updater.checksAutomatically)
+                HStack {
+                    Text(updater.versionDescription)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Check for Updates…") { updater.checkForUpdates() }
                 }
             }
 

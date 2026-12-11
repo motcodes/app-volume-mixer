@@ -14,9 +14,9 @@ final class StatusItemController: NSObject {
     /// Clicking the knob while open makes the panel resign key (closing it) before the click lands.
     private var lastClose = Date.distantPast
 
-    init(model: MixerModel) {
+    init(model: MixerModel, updater: Updater) {
         self.model = model
-        settingsWindow = SettingsWindowController(model: model)
+        settingsWindow = SettingsWindowController(model: model, updater: updater)
         // The panel's content is built before `self` exists; route its Settings button through this box.
         var openSettings: (() -> Void)?
         panel = FloatingPanel(content: MixerPanel(model: model, onOpenSettings: { openSettings?() }))

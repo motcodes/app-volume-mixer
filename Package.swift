@@ -7,6 +7,9 @@ let package = Package(
     products: [
         .executable(name: "AppVolumeMixer", targets: ["AppVolumeMixer"]),
     ],
+    dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.10.1"),
+    ],
     targets: [
         .target(
             name: "MixerCore",
@@ -20,8 +23,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "AppVolumeMixer",
-            dependencies: ["MixerCore"],
-            path: "Sources/AppVolumeMixer"
+            dependencies: ["MixerCore", .product(name: "Sparkle", package: "Sparkle")],
+            path: "Sources/AppVolumeMixer",
+            // build.sh embeds Sparkle.framework in Contents/Frameworks.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(
             name: "MixerCoreTests",
