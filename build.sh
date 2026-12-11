@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
-# Builds build/AppVolumeMixer.app. Flags: --install (copy to /Applications), --run (open it).
+# Builds build/AppVolumeMixer.app (universal: Apple silicon + Intel).
+# Flags: --install (copy to /Applications), --run (open it), --dmg (also write dist/AppVolumeMixer-<version>.dmg).
 set -euo pipefail
 cd "$(dirname "$0")"
 
 install=0
 run=0
+dmg=0
 for arg in "$@"; do
   case "$arg" in
     --install) install=1 ;;
     --run) run=1 ;;
+    --dmg) dmg=1 ;;
     *) echo "unknown flag: $arg" >&2; exit 2 ;;
   esac
 done
 
-swift build -c release --product AppVolumeMixer
-bin_path="$(swift build -c release --show-bin-path)"
+arches=(--arch arm64 --arch x86_64)
+swift build -c release --product AppVolumeMixer "${arches[@]}"
+bin_path="$(swift build -c release "${arches[@]}" --show-bin-path)"
 
 app="build/AppVolumeMixer.app"
 rm -rf "$app"
@@ -33,6 +37,20 @@ if [[ $install == 1 ]]; then
   rm -rf /Applications/AppVolumeMixer.app
   cp -R "$app" /Applications/AppVolumeMixer.app
   target="/Applications/AppVolumeMixer.app"
+fi
+
+if [[ $dmg == 1 ]]; then
+  version="$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)"
+  out="dist/AppVolumeMixer-$version.dmg"
+  staging="$(mktemp -d)"
+  trap 'rm -rf "$staging"' EXIT
+  # Drag-to-install layout: the app next to a link to /Applications.
+  cp -R "$app" "$staging/"
+  ln -s /Applications "$staging/Applications"
+  mkdir -p dist
+  rm -f "$out"
+  hdiutil create -quiet -volname "App Volume Mixer" -srcfolder "$staging" -fs HFS+ -format UDZO "$out"
+  echo "Packaged $out"
 fi
 
 echo "Built $target"
