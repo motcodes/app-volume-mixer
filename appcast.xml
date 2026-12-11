@@ -1,0 +1,16 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>AppVolumeMixer</title>
+        <item>
+            <title>0.2.0</title>
+            <pubDate>Fri, 11 Dec 2026 12:36:56 +0100</pubDate>
+            <sparkle:version>2</sparkle:version>
+            <sparkle:shortVersionString>0.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Automatic updates, a Settings window with an editable Always Show list, and app icons for apps that aren't running.</p>
+]]></description>
+            <enclosure url="https://github.com/motcodes/app-volume-mixer/releases/download/v0.2.0/AppVolumeMixer.dmg" length="3231633" type="application/octet-stream" sparkle:edSignature="YH7+z4qCrv9F44RYvp96fg9w25z/UIvLDj4vHHArf80ZAtt8umod7ZCE0oqZYX8Oz6eAA4Nwghj0WxZ/gapqDw=="/>
+        </item>
+    </channel>
+</rss>
